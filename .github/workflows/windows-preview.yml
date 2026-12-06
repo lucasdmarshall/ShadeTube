@@ -1,0 +1,36 @@
+# Temporary: builds the Windows setup of this branch (tools/package.ps1) and publishes it as a pre-release of this
+# fork, so the self-learning recommendations can be installed and tried. Removed again before the branch is merged.
+name: Windows preview installer
+
+on:
+  push:
+    branches: [claude/nice-edison-532723]
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    name: ShadeTube setup (Windows x64)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and package (tools/package.ps1)
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File tools\package.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shadetube-windows-preview
+          path: dist/*.*
+          if-no-files-found: error
+      - name: Pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="self-learning-preview-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/*-setup.exe dist/*-setup.exe.sha256 dist/*-win64.zip dist/*-win64.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "ShadeTube self-learning preview (${GITHUB_SHA::7})" \
+            --notes "Preview build of the self-learning recommendations (Settings > Playback > Learning recommendations). Install with the -setup.exe; your data stays."
